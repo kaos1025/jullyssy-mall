@@ -2,6 +2,7 @@ import Link from "next/link"
 import { PackageOpen, Search, ChevronRight } from "lucide-react"
 import ProductCard from "@/components/product/ProductCard"
 import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
 import { getSearchResults, PRODUCT_SORTS, type ProductSort } from "@/lib/products"
 import type { Metadata } from "next"
 
@@ -56,6 +57,22 @@ const SearchPage = async ({ searchParams }: SearchPageProps) => {
       <h1 className="text-xl font-bold mb-4">
         {q ? <>&ldquo;{q}&rdquo; 검색 결과</> : "검색"}
       </h1>
+
+      <form action="/search" method="get" className="flex gap-2 mb-6" role="search">
+        <div className="relative flex-1">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Input
+            type="search"
+            name="q"
+            defaultValue={q}
+            placeholder="상품명을 검색하세요"
+            aria-label="검색어"
+            className="pl-9"
+            autoFocus={!q}
+          />
+        </div>
+        <Button type="submit">검색</Button>
+      </form>
 
       {!q ? (
         <div className="flex flex-col items-center justify-center py-20 text-muted-foreground">

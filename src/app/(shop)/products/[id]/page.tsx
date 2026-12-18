@@ -297,7 +297,7 @@ const ProductDetailPage = async ({ params }: ProductDetailPageProps) => {
       />
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-10">
         {/* 좌측: 이미지 갤러리 */}
-        <ImageGallery images={images} />
+        <ImageGallery images={images} productName={product.name} />
 
         {/* 우측: 상품 정보 + 옵션 */}
         <div className="md:sticky md:top-20 md:self-start space-y-4">

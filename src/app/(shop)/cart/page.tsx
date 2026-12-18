@@ -8,11 +8,13 @@ import { Minus, Plus, Trash2, ShoppingBag } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
 import { useCart } from "@/hooks/use-cart"
+import { useUser } from "@/hooks/use-user"
 import { calculateShippingFee, SHIPPING_CONFIG } from "@/constants/shipping"
 
 const CartPage = () => {
   const router = useRouter()
   const { items, removeItem, updateQuantity } = useCart()
+  const { user, mounted: authMounted } = useUser()
   const [selectedIds, setSelectedIds] = useState<string[]>([])
   const [mounted, setMounted] = useState(false)
 
@@ -231,10 +233,17 @@ const CartPage = () => {
                   "checkout_option_ids",
                   JSON.stringify(selectedIds)
                 )
-                router.push("/checkout")
+                // 결제는 로그인 필요 — 비회원은 로그인 후 결제로 복귀하고
+                // 비회원 장바구니는 로그인 시 DB 장바구니로 병합된다.
+                router.push(
+                  authMounted && !user
+                    ? "/login?redirect=/checkout"
+                    : "/checkout",
+                )
               }}
             >
-              주문하기 ({selectedItems.length}개)
+              {authMounted && !user ? "로그인하고 주문하기" : "주문하기"} (
+              {selectedItems.length}개)
             </Button>
           </div>
         </div>

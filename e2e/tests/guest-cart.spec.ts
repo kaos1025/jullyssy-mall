@@ -32,7 +32,7 @@ test.describe("비로그인 장바구니", () => {
     await cleanupByPrefix(PREFIX)
   })
 
-  test("상품 상세에서 장바구니 추가 시 /login 리다이렉트", async ({
+  test("상품 상세에서 비회원 장바구니 추가 후 /cart에 표시", async ({
     page,
   }) => {
     await page.goto(`/products/${testProductId}`)
@@ -52,10 +52,22 @@ test.describe("비로그인 장바구니", () => {
     // 선택된 옵션 표시 확인
     await expect(page.getByText("블랙 / M")).toBeVisible({ timeout: 5_000 })
 
-    // 장바구니 클릭 → /login 리다이렉트
+    // 장바구니 클릭 → 비회원도 담기고(localStorage) 로그인으로 튕기지 않음
     await page.locator("button:has-text('장바구니')").first().click()
 
-    await expect(page).toHaveURL(/\/login.*redirect/, { timeout: 10_000 })
+    await expect(page.getByText("장바구니에 담았습니다")).toBeVisible({
+      timeout: 10_000,
+    })
+    await expect(page).not.toHaveURL(/\/login/)
+
+    // 장바구니 페이지에서 담은 상품이 보이고, 주문은 로그인 안내로 연결
+    await page.goto("/cart")
+    await expect(
+      page.getByText(`${PREFIX} 게스트 테스트 원피스`),
+    ).toBeVisible({ timeout: 10_000 })
+    await expect(
+      page.getByRole("button", { name: /로그인하고 주문하기/ }),
+    ).toBeVisible()
   })
 
   test("비로그인 /cart 접속 → 빈 장바구니 표시", async ({ page }) => {

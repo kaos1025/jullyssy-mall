@@ -2,7 +2,6 @@
 
 import Link from "next/link"
 import Image from "next/image"
-import { Heart, ShoppingBag } from "lucide-react"
 
 interface ProductCardProps {
   id: string
@@ -162,31 +161,6 @@ const ProductCard = ({
           </>
         )}
 
-        {/* hover 시 찜/장바구니 아이콘 */}
-        {!isSoldOut && (
-          <div className="absolute bottom-2 right-2 z-10 flex gap-1.5 opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-300">
-            <button
-              onClick={(e) => {
-                e.preventDefault()
-                // TODO: 찜 기능
-              }}
-              className="h-8 w-8 rounded-full bg-white/90 backdrop-blur-sm flex items-center justify-center shadow-sm hover:bg-white transition-colors"
-              aria-label="찜하기"
-            >
-              <Heart className="h-4 w-4" strokeWidth={1.5} />
-            </button>
-            <button
-              onClick={(e) => {
-                e.preventDefault()
-                // TODO: 빠른 장바구니 추가
-              }}
-              className="h-8 w-8 rounded-full bg-white/90 backdrop-blur-sm flex items-center justify-center shadow-sm hover:bg-white transition-colors"
-              aria-label="장바구니"
-            >
-              <ShoppingBag className="h-4 w-4" strokeWidth={1.5} />
-            </button>
-          </div>
-        )}
       </div>
 
       {/* 상품 정보 */}

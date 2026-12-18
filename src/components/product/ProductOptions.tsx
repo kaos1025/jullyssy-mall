@@ -11,7 +11,6 @@ import { Separator } from "@/components/ui/separator"
 import { ToastAction } from "@/components/ui/toast"
 import { useToast } from "@/hooks/use-toast"
 import { useCart } from "@/hooks/use-cart"
-import { useUser } from "@/hooks/use-user"
 import { cn } from "@/lib/utils"
 import { getColorStyle, isLightColor } from "@/constants/colors"
 import type { ProductOption } from "@/types"
@@ -47,7 +46,6 @@ const ProductOptions = ({
   const router = useRouter()
   const { toast } = useToast()
   const { addItem } = useCart()
-  const { user } = useUser()
 
   const [selectedColor, setSelectedColor] = useState<string | null>(null)
   const [selectedSize, setSelectedSize] = useState<string | null>(null)
@@ -121,11 +119,9 @@ const ProductOptions = ({
     setSelectedItems((prev) => prev.filter((item) => item.optionId !== optionId))
   }
 
+  // 비회원도 장바구니에 담을 수 있다(localStorage 보관, 로그인 시 병합).
+  // 바로구매도 장바구니를 거쳐 가며, 결제 단계에서 로그인을 요구한다.
   const doAddToCart = async (): Promise<boolean> => {
-    if (!user) {
-      router.push(`/login?redirect=${encodeURIComponent(window.location.pathname)}`)
-      return false
-    }
     for (const item of selectedItems) {
       const option = options.find((o) => o.id === item.optionId)
       if (!option) continue
