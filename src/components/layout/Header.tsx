@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { Search, ShoppingBag, User, Heart, Menu, LogOut } from "lucide-react"
+import { Search, ShoppingBag, User, Menu, LogOut } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet"
@@ -85,14 +85,6 @@ const Header = ({ categories, eventCategories }: HeaderProps) => {
                   >
                     <User className="h-4 w-4" strokeWidth={1.5} />
                     마이페이지
-                  </Link>
-                  <Link
-                    href="/mypage"
-                    onClick={() => setSheetOpen(false)}
-                    className="flex items-center gap-2.5 px-3 py-3 text-sm font-medium border-b border-border/50"
-                  >
-                    <Heart className="h-4 w-4" strokeWidth={1.5} />
-                    찜한 상품
                   </Link>
                   {authMounted && user && (
                     <button

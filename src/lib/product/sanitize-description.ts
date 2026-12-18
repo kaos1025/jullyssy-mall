@@ -10,6 +10,7 @@
 // DB는 불변 — 저장 원본(description/description_raw)은 그대로 두고 읽기 시에만 정화한다.
 
 import sanitizeHtml from "sanitize-html"
+import { parse, type HTMLElement } from "node-html-parser"
 
 const OPTIONS: sanitizeHtml.IOptions = {
   allowedTags: [
@@ -36,6 +37,71 @@ const OPTIONS: sanitizeHtml.IOptions = {
   disallowedTagsMode: "discard",
 }
 
+// 스마트스토어 복사본 상세에 섞인 네이버 전용 안내/링크 제거.
+// 자사몰에는 없는 혜택(알림받기 쿠폰·스토어찜 등)과 스마트스토어로 빠져나가는
+// 링크를 렌더 시점에 걷어낸다. DB 원본은 건드리지 않는다.
+const NAVER_ONLY_PATTERNS: RegExp[] = [
+  /알림\s*받기/,
+  /스토어\s*찜/,
+  /네이버\s*플러스\s*멤버십/,
+  /네이버페이[^<]{0,30}(포인트|적립)/,
+  /톡톡\s*(문의|상담)/,
+]
+
+const NAVER_STORE_HOSTS = [
+  "smartstore.naver.com",
+  "brand.naver.com",
+  "shopping.naver.com",
+]
+
+const isNaverStoreHref = (href: string): boolean => {
+  try {
+    const url = new URL(href, "https://jullyssy.shop")
+    return NAVER_STORE_HOSTS.some(
+      (host) => url.hostname === host || url.hostname.endsWith(`.${host}`),
+    )
+  } catch {
+    return false
+  }
+}
+
+const elementDepth = (el: HTMLElement): number => {
+  let depth = 0
+  let current: HTMLElement | null = el
+  while (current?.parentNode) {
+    depth += 1
+    current = current.parentNode as HTMLElement
+  }
+  return depth
+}
+
+export const stripNaverOnlyContent = (html: string): string => {
+  const root = parse(html)
+
+  // 1) 스마트스토어 링크는 배너 이미지 포함 통째로 제거 (트래픽 유출 차단)
+  for (const anchor of root.querySelectorAll("a")) {
+    const href = anchor.getAttribute("href") ?? ""
+    if (isNaverStoreHref(href)) anchor.remove()
+  }
+
+  // 2) 네이버 전용 혜택 문구는 가장 안쪽 블록부터 제거.
+  //    이미지가 든 큰 컨테이너는 건드리지 않아 상세 본문을 깨지 않는다.
+  const candidates = root
+    .querySelectorAll("p, div, span, li, td, th, a, font, strong, b")
+    .sort((a, b) => elementDepth(b) - elementDepth(a))
+  for (const el of candidates) {
+    if (!el.parentNode) continue // 이미 제거된 서브트리
+    const text = el.text.replace(/\s+/g, " ").trim()
+    if (!text || text.length > 200) continue
+    if (el.querySelector("img")) continue
+    if (NAVER_ONLY_PATTERNS.some((pattern) => pattern.test(text))) {
+      el.remove()
+    }
+  }
+
+  return root.toString()
+}
+
 /**
  * 상세설명 HTML을 렌더 직전 정화. null/빈 문자열은 그대로 통과(no-op).
  * 정보 손실 최소화 — 위험 태그/속성만 제거하고 se-* 표현은 보존한다.
@@ -45,5 +111,5 @@ export function sanitizeDescriptionHtml(
 ): string | null {
   if (html === null || html === undefined) return null
   if (html === "") return ""
-  return sanitizeHtml(html, OPTIONS)
+  return sanitizeHtml(stripNaverOnlyContent(html), OPTIONS)
 }

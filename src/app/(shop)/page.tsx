@@ -53,7 +53,7 @@ const HomePage = async () => {
     url: SITE_URL,
     potentialAction: {
       "@type": "SearchAction",
-      target: `${SITE_URL}/products?keyword={search_term_string}`,
+      target: `${SITE_URL}/search?q={search_term_string}`,
       "query-input": "required name=search_term_string",
     },
   }
@@ -63,7 +63,8 @@ const HomePage = async () => {
     "@type": "Organization",
     name: BUSINESS_INFO.companyName,
     url: SITE_URL,
-    logo: `${SITE_URL}/og-image.png`,
+    logo: `${SITE_URL}/opengraph-image`,
+    sameAs: ["https://smartstore.naver.com/jullyssy"],
     address: BUSINESS_POSTAL_ADDRESS,
     telephone: BUSINESS_INFO.customerCenter.phoneTel,
     email: BUSINESS_INFO.customerCenter.email,

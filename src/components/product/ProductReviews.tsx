@@ -27,6 +27,15 @@ const StarRating = ({ rating }: { rating: number }) => (
 )
 
 const ProductReviews = ({ reviews, averageRating }: ProductReviewsProps) => {
+  // 리뷰 0건이면 평점·개수 요약을 표시하지 않는다.
+  if (reviews.length === 0) {
+    return (
+      <p className="text-center py-10 text-muted-foreground">
+        아직 리뷰가 없습니다.
+      </p>
+    )
+  }
+
   // 별점 분포
   const distribution = [5, 4, 3, 2, 1].map((star) => ({
     star,

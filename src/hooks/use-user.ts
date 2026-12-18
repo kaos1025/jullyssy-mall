@@ -19,7 +19,7 @@ export const useUser = () => {
     supabase.auth.getUser().then(({ data: { user } }) => {
       setUser(user)
       setMounted(true)
-      if (user) fetchCart()
+      fetchCart()
     })
 
     const {
@@ -29,7 +29,7 @@ export const useUser = () => {
       if (event === "SIGNED_IN") {
         fetchCart()
       } else if (event === "SIGNED_OUT") {
-        clearCart()
+        fetchCart()
       }
     })
 

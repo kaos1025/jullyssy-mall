@@ -2,15 +2,16 @@
 
 import { useState } from "react"
 import Image from "next/image"
-import { Heart, ChevronLeft, ChevronRight } from "lucide-react"
+import { ChevronLeft, ChevronRight } from "lucide-react"
 import { cn } from "@/lib/utils"
 import type { ProductImage } from "@/types"
 
 interface ImageGalleryProps {
   images: ProductImage[]
+  productName?: string
 }
 
-const ImageGallery = ({ images }: ImageGalleryProps) => {
+const ImageGallery = ({ images, productName }: ImageGalleryProps) => {
   const [selectedIndex, setSelectedIndex] = useState(0)
   const [touchStart, setTouchStart] = useState(0)
 
@@ -40,7 +41,7 @@ const ImageGallery = ({ images }: ImageGalleryProps) => {
         {currentImage ? (
           <Image
             src={currentImage.url}
-            alt={`상품 이미지 ${selectedIndex + 1}`}
+            alt={productName ? `${productName} 상품 이미지 ${selectedIndex + 1}` : `상품 이미지 ${selectedIndex + 1}`}
             fill
             className="object-cover"
             sizes="(max-width: 768px) 100vw, 50vw"
@@ -72,14 +73,6 @@ const ImageGallery = ({ images }: ImageGalleryProps) => {
           </button>
         )}
 
-        {/* 찜하기 플로팅 아이콘 */}
-        {/* TODO: 찜 기능 구현 후 onClick 연결 */}
-        <button
-          className="absolute top-3 right-3 bg-white/80 rounded-full p-2 shadow-sm hover:bg-white transition-colors"
-          aria-label="찜하기"
-        >
-          <Heart className="h-5 w-5" strokeWidth={1.5} />
-        </button>
 
         {/* 인디케이터 */}
         {images.length > 1 && (
@@ -119,7 +112,7 @@ const ImageGallery = ({ images }: ImageGalleryProps) => {
             >
               <Image
                 src={img.url}
-                alt={`썸네일 ${i + 1}`}
+                alt={productName ? `${productName} 썸네일 ${i + 1}` : `썸네일 ${i + 1}`}
                 fill
                 className="object-cover"
                 sizes="64px"

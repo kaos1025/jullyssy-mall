@@ -118,10 +118,13 @@ const LoginForm = () => {
           </p>
           <Button
             variant="outline"
-            className="w-full bg-[#03C75A] text-white hover:bg-[#03C75A]/90 border-[#03C75A]"
+            className="w-full bg-white text-[#1f1f1f] hover:bg-gray-50 border-gray-300"
             onClick={() => handleSocialLogin("google")}
           >
-            네이버로 시작하기
+            <span aria-hidden="true" className="mr-2 font-bold">
+              G
+            </span>
+            Google로 시작하기
           </Button>
         </div>
 

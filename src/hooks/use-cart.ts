@@ -14,6 +14,44 @@ interface CartState {
   getItemCount: () => number
 }
 
+// 비회원 장바구니: 로그인 전에는 localStorage에 보관하고, 로그인 후
+// fetchCart가 DB 장바구니로 병합(POST)한 뒤 로컬 사본을 지운다.
+// 결제(/checkout)는 미들웨어가 로그인을 요구하므로 비회원 결제는 열리지 않는다.
+const GUEST_CART_KEY = "jullyssy-guest-cart"
+
+const loadGuestCart = (): CartItem[] => {
+  if (typeof window === "undefined") return []
+  try {
+    const raw = localStorage.getItem(GUEST_CART_KEY)
+    if (!raw) return []
+    const parsed: unknown = JSON.parse(raw)
+    if (!Array.isArray(parsed)) return []
+    return parsed.filter(
+      (item): item is CartItem =>
+        typeof item === "object" &&
+        item !== null &&
+        typeof (item as CartItem).product_option_id === "string" &&
+        typeof (item as CartItem).quantity === "number" &&
+        (item as CartItem).quantity > 0,
+    )
+  } catch {
+    return []
+  }
+}
+
+const saveGuestCart = (items: CartItem[]) => {
+  if (typeof window === "undefined") return
+  try {
+    if (items.length === 0) {
+      localStorage.removeItem(GUEST_CART_KEY)
+    } else {
+      localStorage.setItem(GUEST_CART_KEY, JSON.stringify(items))
+    }
+  } catch {
+    // 저장 공간 부족 등은 무시 — 화면 상태는 유지된다.
+  }
+}
+
 // fetchCart single-flight 가드: 다중 useUser mount(Header·MobileNav 등)이 동시에
 // fetchCart를 호출해도 진행 중인 요청 1건을 공유하도록 in-flight Promise를 보관.
 // 완료/실패 모두 finally에서 클리어(영구 잠김 방지). store 모듈 싱글턴 스코프.
@@ -31,14 +69,46 @@ export const useCart = create<CartState>()((set, get) => ({
     inflightFetch = (async () => {
       try {
         const res = await fetch("/api/cart")
-        if (!res.ok) {
-          set({ items: [], isLoading: false })
+        if (res.status === 401) {
+          // 비회원: localStorage 장바구니를 그대로 보여준다.
+          set({ items: loadGuestCart(), isLoading: false })
           return
         }
-        const items = await res.json()
+        if (!res.ok) {
+          set({ isLoading: false })
+          return
+        }
+        let items = (await res.json()) as CartItem[]
+
+        // 로그인 상태: 비회원 때 담은 상품을 DB 장바구니로 병합한다.
+        const guestItems = loadGuestCart()
+        if (guestItems.length > 0) {
+          const failed: CartItem[] = []
+          for (const guestItem of guestItems) {
+            try {
+              const mergeRes = await fetch("/api/cart", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  product_option_id: guestItem.product_option_id,
+                  quantity: guestItem.quantity,
+                }),
+              })
+              if (!mergeRes.ok) failed.push(guestItem)
+            } catch {
+              failed.push(guestItem)
+            }
+          }
+          saveGuestCart(failed)
+          const refetchRes = await fetch("/api/cart")
+          if (refetchRes.ok) {
+            items = (await refetchRes.json()) as CartItem[]
+          }
+        }
+
         set({ items, isLoading: false })
       } catch {
-        set({ items: [], isLoading: false })
+        set({ isLoading: false })
       } finally {
         inflightFetch = null
       }
@@ -81,6 +151,11 @@ export const useCart = create<CartState>()((set, get) => ({
           quantity: item.quantity,
         }),
       })
+      if (res.status === 401) {
+        // 비회원: localStorage에 보관하고 성공으로 처리한다.
+        saveGuestCart(get().items)
+        return true
+      }
       if (!res.ok) {
         set({ items: prev })
         return false
@@ -107,6 +182,10 @@ export const useCart = create<CartState>()((set, get) => ({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ product_option_id: productOptionId }),
       })
+      if (res.status === 401) {
+        saveGuestCart(get().items)
+        return
+      }
       if (!res.ok) set({ items: prev })
     } catch {
       set({ items: prev })
@@ -133,13 +212,20 @@ export const useCart = create<CartState>()((set, get) => ({
           quantity,
         }),
       })
+      if (res.status === 401) {
+        saveGuestCart(get().items)
+        return
+      }
       if (!res.ok) set({ items: prev })
     } catch {
       set({ items: prev })
     }
   },
 
-  clearCart: () => set({ items: [] }),
+  clearCart: () => {
+    saveGuestCart([])
+    set({ items: [] })
+  },
 
   getTotal: () => {
     const { items } = get()
@@ -157,7 +243,7 @@ export const useCart = create<CartState>()((set, get) => ({
   },
 }))
 
-// 기존 localStorage 데이터 정리
+// 구버전 localStorage 키 정리
 if (typeof window !== "undefined") {
   localStorage.removeItem("julie-cart")
 }

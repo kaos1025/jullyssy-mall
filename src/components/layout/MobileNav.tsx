@@ -3,15 +3,13 @@
 import { useState, useEffect } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { Home, Grid2X2, Heart, User, ShoppingBag } from "lucide-react"
+import { Home, Grid2X2, User, ShoppingBag } from "lucide-react"
 import { useCart } from "@/hooks/use-cart"
 import { useUser } from "@/hooks/use-user"
 
 const navItems = [
   { href: "/", label: "홈", icon: Home },
   { href: "/products", label: "카테고리", icon: Grid2X2 },
-  // TODO: 찜 기능 구현 후 /wishlist로 변경
-  { href: "/mypage", label: "찜", icon: Heart },
   { href: "/mypage", label: "마이", icon: User, id: "mypage" },
   { href: "/cart", label: "장바구니", icon: ShoppingBag, id: "cart" },
 ]
