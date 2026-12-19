@@ -194,6 +194,41 @@ export const getSearchResults = async (
 // miss당 payload(행·이미지 수)가 훨씬 작다. 상품 mutation의 revalidateTag("products")가 함께 무효화.
 const HOME_SECTION_LIMIT = 8
 
+// 홈 NEW ARRIVAL 추천 순서 (2026-12 겨울 핵심 상품). 어드민 순서 지정 기능이 없고
+// 운영 DB 마이그레이션 자동 적용 경로도 없어 코드 상수로 고정한다. 순서 변경은 이 배열 수정.
+// 상품이 삭제·비활성(품절 등)이면 조회에서 빠지고 최신 등록순으로 채워져 깨지지 않는다.
+export const FEATURED_HOME_SLUGS: readonly string[] = [
+  "women-flower-fleece-zipup-jumper-overfit-winter", // 플라워 후리스
+  "women-nordic-cowichan-fleece-zipup-jumper-winter", // 노르딕 후리스
+  "women-duckdown-knit-collar-quilting-short-padding-winter", // 덕다운 패딩
+  "women-overfit-boucle-half-coat-white-winter", // 부클 하프코트
+  "women-snowflake-nordic-wool-knit-cardigan-winter", // 눈꽃 가디건
+  "women-twinkle-sequin-knit-cardigan-winter-party", // 스팽글 가디건
+  "women-ethnic-fleece-vest-winter-layered", // 뽀글이 베스트
+  "women-sequin-tweed-hline-dress-winter-party", // 스팽글 트위드 원피스
+]
+
+/** 추천 상품을 지정 순서로 앞에 두고, 나머지는 최신 등록순으로 limit까지 채운다(중복 제거). */
+export const orderFeaturedFirst = (
+  featured: HomeProductItem[],
+  newest: HomeProductItem[],
+  limit: number = HOME_SECTION_LIMIT,
+): HomeProductItem[] => {
+  const rank = new Map(FEATURED_HOME_SLUGS.map((slug, i) => [slug, i]))
+  const sortedFeatured = [...featured].sort(
+    (a, b) => (rank.get(a.slug ?? "") ?? Infinity) - (rank.get(b.slug ?? "") ?? Infinity),
+  )
+  const seen = new Set<string>()
+  const merged: HomeProductItem[] = []
+  for (const item of [...sortedFeatured, ...newest]) {
+    if (seen.has(item.id)) continue
+    seen.add(item.id)
+    merged.push(item)
+    if (merged.length >= limit) break
+  }
+  return merged
+}
+
 export interface HomeProducts {
   newProducts: HomeProductItem[]
   popularProducts: HomeProductItem[]
@@ -204,15 +239,20 @@ const fetchHomeProductsFromDb = async (): Promise<HomeProducts> => {
   const activeCards = () =>
     supabase.from("products").select(PRODUCT_CARD_SELECT).eq("status", "ACTIVE")
 
-  const [newest, popular] = await Promise.all([
+  const [featured, newest, popular] = await Promise.all([
+    activeCards().in("slug", [...FEATURED_HOME_SLUGS]),
     activeCards().order("created_at", { ascending: false }).limit(HOME_SECTION_LIMIT),
     activeCards().order("sell_count", { ascending: false }).limit(HOME_SECTION_LIMIT),
   ])
+  if (featured.error) throw new Error(featured.error.message)
   if (newest.error) throw new Error(newest.error.message)
   if (popular.error) throw new Error(popular.error.message)
 
   return {
-    newProducts: (newest.data ?? []) as unknown as HomeProductItem[],
+    newProducts: orderFeaturedFirst(
+      (featured.data ?? []) as unknown as HomeProductItem[],
+      (newest.data ?? []) as unknown as HomeProductItem[],
+    ),
     popularProducts: (popular.data ?? []) as unknown as HomeProductItem[],
   }
 }

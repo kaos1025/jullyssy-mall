@@ -48,7 +48,14 @@ vi.mock("next/cache", () => ({
 }))
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient }))
 
-import { PRODUCT_CARD_SELECT, getHomeProducts, getProductsList } from "./products"
+import {
+  FEATURED_HOME_SLUGS,
+  PRODUCT_CARD_SELECT,
+  getHomeProducts,
+  getProductsList,
+  orderFeaturedFirst,
+  type HomeProductItem,
+} from "./products"
 
 // 목록 SELECT 금지 컬럼 — 상세 전용 대형 텍스트(spec P0-a) + 내부/네이버 매핑 컬럼.
 const FORBIDDEN_LIST_COLUMNS = [
@@ -128,7 +135,7 @@ describe("getProductsList (목록 SELECT = 카드 + reviews(count))", () => {
 })
 
 describe("getHomeProducts (홈 신상품/인기상품 캐시 격리 fetcher)", () => {
-  it("ACTIVE + created_at desc / sell_count desc + limit 8 두 쿼리, 결과 분리 반환", async () => {
+  it("추천 슬러그 + created_at desc / sell_count desc 쿼리, 결과 분리 반환", async () => {
     setResponses({
       created_at: { data: [{ id: "n1" }, { id: "n2" }], error: null },
       sell_count: { data: [{ id: "p1" }], error: null },
@@ -140,13 +147,19 @@ describe("getHomeProducts (홈 신상품/인기상품 캐시 격리 fetcher)", (
     expect(result.popularProducts.map((p) => p.id)).toEqual(["p1"])
 
     expect(createAdminClient).toHaveBeenCalledTimes(1)
-    expect(builders).toHaveLength(2)
+    expect(builders).toHaveLength(3)
     for (const b of builders) {
       expect(callsOf(b, "select")).toEqual([[PRODUCT_CARD_SELECT]])
       expect(callsOf(b, "eq")).toEqual([["status", "ACTIVE"]])
-      expect(callsOf(b, "limit")).toEqual([[8]])
       expect(callsOf(b, "range")).toEqual([])
     }
+    // 추천 쿼리: slug IN, limit 없음. 최신/인기 쿼리: limit 8.
+    const featuredBuilder = builders.find((b) => callsOf(b, "in").length > 0)
+    expect(featuredBuilder).toBeDefined()
+    expect(callsOf(featuredBuilder!, "in")).toEqual([["slug", [...FEATURED_HOME_SLUGS]]])
+    const limited = builders.filter((b) => callsOf(b, "limit").length > 0)
+    expect(limited).toHaveLength(2)
+    for (const b of limited) expect(callsOf(b, "limit")).toEqual([[8]])
 
     const orders = builders.map((b) => callsOf(b, "order")).flat()
     expect(orders).toEqual(
@@ -180,5 +193,30 @@ describe("getHomeProducts (홈 신상품/인기상품 캐시 격리 fetcher)", (
       sell_count: { data: null, error: null },
     })
     await expect(getHomeProducts()).resolves.toEqual({ newProducts: [], popularProducts: [] })
+  })
+})
+
+describe("orderFeaturedFirst (홈 추천 순서)", () => {
+  const item = (id: string, slug: string | null): HomeProductItem =>
+    ({ id, slug }) as HomeProductItem
+
+  it("추천 상품을 지정 순서로 앞에, 나머지는 최신순으로 채움 (중복 제거)", () => {
+    const featured = [
+      item("f3", FEATURED_HOME_SLUGS[2]),
+      item("f1", FEATURED_HOME_SLUGS[0]),
+      item("f2", FEATURED_HOME_SLUGS[1]),
+    ]
+    const newest = [item("n1", "new-1"), item("f1", FEATURED_HOME_SLUGS[0]), item("n2", "new-2")]
+    expect(orderFeaturedFirst(featured, newest, 4).map((p) => p.id)).toEqual([
+      "f1",
+      "f2",
+      "f3",
+      "n1",
+    ])
+  })
+
+  it("추천 상품이 없으면(삭제·비활성) 최신순 그대로", () => {
+    const newest = [item("n1", "new-1"), item("n2", null)]
+    expect(orderFeaturedFirst([], newest).map((p) => p.id)).toEqual(["n1", "n2"])
   })
 })
