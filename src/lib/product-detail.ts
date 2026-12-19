@@ -11,6 +11,7 @@ import { unstable_cache } from "next/cache"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { UUID_RE } from "@/lib/slug"
 import { sanitizeDescriptionHtml } from "@/lib/product/sanitize-description"
+import { SHIPPING_CONFIG } from "@/constants/shipping"
 import type { ProductImage, ProductOption } from "@/types"
 
 const REVALIDATE = 600
@@ -73,7 +74,15 @@ const fetchProductDetailFromDb = async (
   if (!data) return null // 0건은 null(throw 금지) → page가 notFound() 처리
   const detail = data as unknown as ProductDetail
   // 렌더 출력 경계 sanitize(XSS 하드닝). 캐시에 정화본 적재 → 요청당 재정화 없음. DB 원본 불변.
-  return { ...detail, description: sanitizeDescriptionHtml(detail.description) }
+  // 무료배송 상품(플래그 또는 4만원 이상)은 FAQ 배송비 문구도 그에 맞게 정정한다.
+  const effectivePrice = detail.sale_price ?? detail.price
+  const freeShipping =
+    detail.free_shipping ||
+    effectivePrice >= SHIPPING_CONFIG.freeShippingThreshold
+  return {
+    ...detail,
+    description: sanitizeDescriptionHtml(detail.description, { freeShipping }),
+  }
 }
 
 const fetchProductDetailCached = unstable_cache(

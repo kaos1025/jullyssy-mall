@@ -52,6 +52,38 @@ describe("stripNaverOnlyContent", () => {
     expect(result).toContain("https://jullyssy.shop/guide")
     expect(result).toContain("쇼핑가이드")
   })
+
+  it("오프라인 매장 안내(지도·영업시간·주차)를 제거한다", () => {
+    const html =
+      "<div><p>착용 컷 설명</p>" +
+      "<p>상가 건물 내에 지하주차장 이용 가능합니다.</p>" +
+      '<img src="https://simg.pstatic.net/static.map/image?center=1,2">' +
+      "<p>영업 시간 안내</p>" +
+      "<p>평일 pm 12: 00 ~ pm 07</p>" +
+      "<p>토요일 am 11 ~ pm 06</p>" +
+      "<p>일요일은 랜덤으로 쉽니다.</p></div>"
+    const result = stripNaverOnlyContent(html)
+    expect(result).toContain("착용 컷 설명")
+    expect(result).not.toContain("지하주차장")
+    expect(result).not.toContain("static.map")
+    expect(result).not.toContain("영업 시간")
+    expect(result).not.toContain("pm 12")
+    expect(result).not.toContain("랜덤으로 쉽니다")
+  })
+
+  it("무료배송 상품은 FAQ 배송비 문구를 무료배송으로 정정한다", () => {
+    const html =
+      "<p>A. 통상 영업일 1~3일 이내 출고됩니다. " +
+      "배송비는 기본 3,500원이며 4만원 이상 구매 시 무료입니다. " +
+      "제주·도서산간 지역은 추가 배송비 6,000원이 부과됩니다.</p>"
+    const free = stripNaverOnlyContent(html, { freeShipping: true })
+    expect(free).toContain("이 상품은 무료배송입니다.")
+    expect(free).not.toContain("기본 3,500원")
+    expect(free).toContain("추가 배송비 6,000원")
+
+    const paid = stripNaverOnlyContent(html)
+    expect(paid).toContain("기본 3,500원이며 4만원 이상 구매 시 무료입니다.")
+  })
 })
 
 describe("sanitizeDescriptionHtml", () => {
