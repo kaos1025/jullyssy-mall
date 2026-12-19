@@ -46,7 +46,21 @@ const NAVER_ONLY_PATTERNS: RegExp[] = [
   /네이버\s*플러스\s*멤버십/,
   /네이버페이[^<]{0,30}(포인트|적립)/,
   /톡톡\s*(문의|상담)/,
+  // 오프라인 매장 안내 블록 (스마트스토어 상세 하단에 섞여 들어온 것).
+  // 온라인 자사몰 상품 상세에서는 지도·영업시간·주차 안내가 구매 정보가 아니다.
+  /영업\s*시간\s*안내/,
+  /지하\s*주차장/,
+  /주차장\s*이용\s*가능/,
+  /^(평일|토요일|일요일|공휴일)\s*.{0,30}(am|pm|오전|오후)\s*\d/i,
+  /일요일은.{0,20}(쉽니다|휴무)/,
 ]
+
+// 무료배송 상품의 FAQ 배송비 문구 정정.
+// 임포트 후 붙인 FAQ 템플릿은 기본 정책(3,500원·4만원 이상 무료)이라,
+// 이미 무료배송인 상품에서는 상단 "무료배송" 안내와 어긋나 보인다.
+const GENERIC_SHIPPING_FEE_SENTENCE =
+  "배송비는 기본 3,500원이며 4만원 이상 구매 시 무료입니다."
+const FREE_SHIPPING_SENTENCE = "이 상품은 무료배송입니다."
 
 const NAVER_STORE_HOSTS = [
   "smartstore.naver.com",
@@ -75,13 +89,30 @@ const elementDepth = (el: HTMLElement): number => {
   return depth
 }
 
-export const stripNaverOnlyContent = (html: string): string => {
-  const root = parse(html)
+export interface StripNaverOnlyOptions {
+  /** 이 상품 자체가 무료배송인지 (free_shipping 플래그 또는 4만원 이상). */
+  freeShipping?: boolean
+}
+
+export const stripNaverOnlyContent = (
+  html: string,
+  options?: StripNaverOnlyOptions,
+): string => {
+  const source = options?.freeShipping
+    ? html.replaceAll(GENERIC_SHIPPING_FEE_SENTENCE, FREE_SHIPPING_SENTENCE)
+    : html
+  const root = parse(source)
 
   // 1) 스마트스토어 링크는 배너 이미지 포함 통째로 제거 (트래픽 유출 차단)
   for (const anchor of root.querySelectorAll("a")) {
     const href = anchor.getAttribute("href") ?? ""
     if (isNaverStoreHref(href)) anchor.remove()
+  }
+
+  // 1-1) 네이버 지도 이미지(오프라인 매장 위치) 제거
+  for (const img of root.querySelectorAll("img")) {
+    const src = img.getAttribute("src") ?? ""
+    if (src.includes("simg.pstatic.net/static.map")) img.remove()
   }
 
   // 2) 네이버 전용 혜택 문구는 가장 안쪽 블록부터 제거.
@@ -108,8 +139,9 @@ export const stripNaverOnlyContent = (html: string): string => {
  */
 export function sanitizeDescriptionHtml(
   html: string | null | undefined,
+  options?: StripNaverOnlyOptions,
 ): string | null {
   if (html === null || html === undefined) return null
   if (html === "") return ""
-  return sanitizeHtml(stripNaverOnlyContent(html), OPTIONS)
+  return sanitizeHtml(stripNaverOnlyContent(html, options), OPTIONS)
 }
