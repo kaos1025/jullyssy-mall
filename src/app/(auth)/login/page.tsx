@@ -11,6 +11,14 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Separator } from "@/components/ui/separator"
 import { useToast } from "@/hooks/use-toast"
 
+/**
+ * 네이버 로그인 버튼 노출 플래그.
+ * 네이버 앱 검수 통과 + GoTrue 커스텀 provider(`custom:naver`) 등록이
+ * 끝나면 true로 바꿔 배포한다. 그전에는 버튼을 숨긴다
+ * (검수 전에는 테스터 계정 외 로그인 불가).
+ */
+const NAVER_LOGIN_ENABLED = false
+
 const LoginForm = () => {
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -45,10 +53,13 @@ const LoginForm = () => {
     router.refresh()
   }
 
-  const handleSocialLogin = async (provider: "kakao" | "google") => {
+  const handleSocialLogin = async (
+    provider: "kakao" | "google" | "custom:naver",
+  ) => {
     const supabase = createClient()
     const { error } = await supabase.auth.signInWithOAuth({
-      provider,
+      // supabase-js Provider 타입에 커스텀 provider가 없을 수 있어 캐스팅
+      provider: provider as "kakao",
       options: {
         redirectTo: `${window.location.origin}/api/auth/callback?redirect=${encodeURIComponent(redirect)}`,
       },
@@ -112,6 +123,15 @@ const LoginForm = () => {
           >
             카카오로 시작하기
           </Button>
+          {NAVER_LOGIN_ENABLED && (
+            <Button
+              variant="outline"
+              className="w-full bg-[#03C75A] text-white hover:bg-[#03C75A]/90 border-[#03C75A]"
+              onClick={() => handleSocialLogin("custom:naver")}
+            >
+              네이버로 시작하기
+            </Button>
+          )}
           <Button
             variant="outline"
             className="w-full bg-white text-[#1f1f1f] hover:bg-gray-50 border-gray-300"
