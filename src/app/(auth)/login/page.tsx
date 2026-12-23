@@ -108,24 +108,24 @@ const LoginForm = () => {
           <Button
             variant="outline"
             className="w-full bg-[#FEE500] text-[#191919] hover:bg-[#FEE500]/90 border-[#FEE500]"
-            disabled
-            aria-describedby="kakao-unavailable-note"
+            onClick={() => handleSocialLogin("kakao")}
           >
-            카카오 로그인 이용 불가
+            카카오로 시작하기
           </Button>
-          <p id="kakao-unavailable-note" className="text-sm text-muted-foreground">
-            현재 카카오 로그인을 이용할 수 없습니다.
-          </p>
           <Button
             variant="outline"
             className="w-full bg-white text-[#1f1f1f] hover:bg-gray-50 border-gray-300"
-            onClick={() => handleSocialLogin("google")}
+            disabled
+            aria-describedby="google-unavailable-note"
           >
             <span aria-hidden="true" className="mr-2 font-bold">
               G
             </span>
-            Google로 시작하기
+            Google 로그인 이용 불가
           </Button>
+          <p id="google-unavailable-note" className="text-sm text-muted-foreground">
+            현재 Google 로그인을 이용할 수 없습니다.
+          </p>
         </div>
 
         <p className="text-center text-sm text-muted-foreground">
