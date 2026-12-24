@@ -17,7 +17,7 @@ import { useToast } from "@/hooks/use-toast"
  * 끝나면 true로 바꿔 배포한다. 그전에는 버튼을 숨긴다
  * (검수 전에는 테스터 계정 외 로그인 불가).
  */
-const NAVER_LOGIN_ENABLED = false
+const NAVER_LOGIN_ENABLED = true
 
 const LoginForm = () => {
   const router = useRouter()
