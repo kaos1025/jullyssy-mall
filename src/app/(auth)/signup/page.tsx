@@ -111,6 +111,9 @@ const SignupPage = () => {
     <Card>
       <CardHeader>
         <CardTitle className="text-center">회원가입</CardTitle>
+        <p className="text-center text-sm font-medium text-primary">
+          지금 가입하면 5,000원 쿠폰 즉시 지급
+        </p>
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSignup} className="space-y-4">

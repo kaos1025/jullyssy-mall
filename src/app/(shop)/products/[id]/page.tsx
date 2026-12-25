@@ -340,6 +340,10 @@ const ProductDetailPage = async ({ params }: ProductDetailPageProps) => {
             </div>
           </div>
 
+          <p className="text-xs font-medium text-primary">
+            회원가입 시 5,000원 쿠폰 사용 가능
+          </p>
+
           {/* 무료배송 뱃지 */}
           {product.free_shipping && (
             <span className="inline-block text-xs text-primary font-medium border border-primary/30 rounded px-1.5 py-0.5">
