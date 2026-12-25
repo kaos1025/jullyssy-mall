@@ -115,6 +115,10 @@ const LoginForm = () => {
           </span>
         </div>
 
+        <p className="text-center text-sm font-medium text-primary">
+          지금 가입하면 5,000원 쿠폰 즉시 지급
+        </p>
+
         <div className="space-y-2">
           <Button
             variant="outline"
