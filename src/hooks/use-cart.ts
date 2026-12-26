@@ -1,5 +1,6 @@
 import { create } from "zustand"
 import type { CartItem } from "@/types"
+import { trackMetaEvent } from "@/lib/meta-pixel"
 
 interface CartState {
   items: CartItem[]
@@ -56,6 +57,16 @@ const saveGuestCart = (items: CartItem[]) => {
 // fetchCart를 호출해도 진행 중인 요청 1건을 공유하도록 in-flight Promise를 보관.
 // 완료/실패 모두 finally에서 클리어(영구 잠김 방지). store 모듈 싱글턴 스코프.
 let inflightFetch: Promise<void> | null = null
+
+const trackAddToCart = (item: CartItem) => {
+  trackMetaEvent("AddToCart", {
+    content_ids: [item.product_id],
+    content_name: item.product_name,
+    content_type: "product",
+    value: (item.price + item.extra_price) * item.quantity,
+    currency: "KRW",
+  })
+}
 
 export const useCart = create<CartState>()((set, get) => ({
   items: [],
@@ -154,12 +165,14 @@ export const useCart = create<CartState>()((set, get) => ({
       if (res.status === 401) {
         // 비회원: localStorage에 보관하고 성공으로 처리한다.
         saveGuestCart(get().items)
+        trackAddToCart(item)
         return true
       }
       if (!res.ok) {
         set({ items: prev })
         return false
       }
+      trackAddToCart(item)
       return true
     } catch {
       set({ items: prev })

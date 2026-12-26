@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect, useCallback, useMemo } from "react"
+import { useState, useEffect, useCallback, useMemo, useRef } from "react"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
 import Image from "next/image"
@@ -13,6 +13,7 @@ import { Separator } from "@/components/ui/separator"
 import { useToast } from "@/hooks/use-toast"
 import { useCart } from "@/hooks/use-cart"
 import { calculateShippingFee } from "@/constants/shipping"
+import { trackMetaEvent } from "@/lib/meta-pixel"
 import AddressSelector from "@/components/checkout/AddressSelector"
 import CouponSelector from "@/components/checkout/CouponSelector"
 import PointInput from "@/components/checkout/PointInput"
@@ -110,6 +111,21 @@ const CheckoutPage = () => {
   const shippingFee = calculateShippingFee(subtotal, { hasFreeShippingItem })
   const totalDiscount = couponDiscount + pointUsed
   const finalAmount = subtotal - totalDiscount + shippingFee
+
+  // 메타 픽셀 InitiateCheckout — 주문 상품이 로드된 뒤 1회만 전송
+  const initiateCheckoutSentRef = useRef(false)
+  useEffect(() => {
+    if (!mounted || orderItems.length === 0) return
+    if (initiateCheckoutSentRef.current) return
+    initiateCheckoutSentRef.current = true
+    trackMetaEvent("InitiateCheckout", {
+      content_ids: orderItems.map((item) => item.product_id),
+      content_type: "product",
+      value: subtotal,
+      currency: "KRW",
+      num_items: orderItems.reduce((sum, item) => sum + item.quantity, 0),
+    })
+  }, [mounted, orderItems, subtotal])
 
   const handleCouponApply = useCallback(
     (discount: number, id: string | null) => {

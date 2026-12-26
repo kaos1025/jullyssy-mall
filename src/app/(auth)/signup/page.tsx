@@ -5,6 +5,7 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { createClient } from "@/lib/supabase/client"
 import { formatPhoneNumber } from "@/lib/utils"
+import { trackMetaEvent } from "@/lib/meta-pixel"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -100,6 +101,7 @@ const SignupPage = () => {
       return
     }
 
+    trackMetaEvent("CompleteRegistration")
     toast({
       title: "회원가입 완료",
       description: "이메일 인증 후 로그인해주세요.",
