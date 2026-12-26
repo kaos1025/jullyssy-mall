@@ -26,7 +26,7 @@ ENV NEXT_TELEMETRY_DISABLED=1 \
 # .env.app 을 이 RUN 한 줄 동안만 /run/secrets/env_app 로 노출 → 파싱해 next build
 # (셸 source 방식은 값에 공백·특수문자가 있는 줄에서 중단돼 아래 줄 변수가 누락됨)
 RUN --mount=type=secret,id=env_app,target=/run/secrets/env_app \
-    node deploy/build-with-env.mjs
+    node build-with-env.mjs
 
 FROM node:20-alpine AS runner
 WORKDIR /app
