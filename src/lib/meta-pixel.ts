@@ -36,8 +36,11 @@ declare global {
   }
 }
 
-const getPixelId = (): string | undefined =>
-  process.env.NEXT_PUBLIC_META_PIXEL_ID || undefined
+// 모듈 레벨에서 직접 접근해야 Next.js가 빌드 시점에 번들로 인라인한다
+// (NaverAnalytics의 NEXT_PUBLIC_NAVER_ANALYTICS_ID 패턴과 동일).
+const META_PIXEL_ID = process.env.NEXT_PUBLIC_META_PIXEL_ID || undefined
+
+const getPixelId = (): string | undefined => META_PIXEL_ID
 
 let initializedPixelId: string | null = null
 
