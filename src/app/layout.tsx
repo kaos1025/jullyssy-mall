@@ -3,6 +3,7 @@ import "./globals.css"
 import { Toaster } from "@/components/ui/toaster"
 import { NaverAnalytics } from "@/components/analytics/NaverAnalytics"
 import { CloudflareAnalytics } from "@/components/analytics/CloudflareAnalytics"
+import { MetaPixel } from "@/components/analytics/MetaPixel"
 
 export const metadata: Metadata = {
   metadataBase: new URL(
@@ -66,6 +67,7 @@ const RootLayout = ({
         <Toaster />
         <CloudflareAnalytics />
         <NaverAnalytics />
+        <MetaPixel />
       </body>
     </html>
   )

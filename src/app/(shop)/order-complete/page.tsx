@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
 import { createClient } from "@/lib/supabase/server"
 import CartSyncer from "./CartSyncer"
+import { MetaPixelEventTracker } from "@/components/analytics/MetaPixel"
 import type { Metadata } from "next"
 
 // 주문 완료(개인·일회성) 페이지 — 색인 제외
@@ -30,12 +31,27 @@ const OrderCompletePage = async ({ searchParams }: OrderCompletePageProps) => {
 
   const { data: orderItems } = await supabase
     .from("order_items")
-    .select("product_name, color, size, quantity, price")
+    .select("product_id, product_name, color, size, quantity, price")
     .eq("order_id", searchParams.order_id)
 
   return (
     <div className="container max-w-lg py-12">
       <CartSyncer />
+      <MetaPixelEventTracker
+        event="Purchase"
+        dedupeKey={order.id}
+        persistDedupe
+        params={{
+          content_ids: (orderItems ?? []).map((item) => item.product_id),
+          content_type: "product",
+          value: order.paid_amount,
+          currency: "KRW",
+          num_items: (orderItems ?? []).reduce(
+            (sum, item) => sum + item.quantity,
+            0
+          ),
+        }}
+      />
       <div className="text-center space-y-4">
         <CheckCircle className="h-16 w-16 text-green-500 mx-auto" />
         <h1 className="text-2xl font-bold">주문이 완료되었습니다!</h1>

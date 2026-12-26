@@ -19,6 +19,7 @@ import {
 import { Button } from "@/components/ui/button"
 import ImageGallery from "@/components/product/ImageGallery"
 import ProductOptions from "@/components/product/ProductOptions"
+import { MetaPixelEventTracker } from "@/components/analytics/MetaPixel"
 import ProductReviews from "@/components/product/ProductReviews"
 import ProductDescription from "@/components/product/ProductDescription"
 import ProductCard from "@/components/product/ProductCard"
@@ -287,6 +288,17 @@ const ProductDetailPage = async ({ params }: ProductDetailPageProps) => {
 
   return (
     <div className="container py-4 md:py-8">
+      <MetaPixelEventTracker
+        event="ViewContent"
+        dedupeKey={product.id}
+        params={{
+          content_ids: [product.id],
+          content_name: product.name,
+          content_type: "product",
+          value: product.sale_price ?? product.price,
+          currency: "KRW",
+        }}
+      />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
